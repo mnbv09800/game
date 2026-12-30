@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">بوت اللعبة</string>
+    <string name="accessibility_service_description">يتيح لك التطبيق إعادة إرسال اللمسات التي سجّلتها بنفسك على شاشات اللعبة عبر خدمة إمكانية الوصول. لا يقرأ الشاشة ولا يتصل بالإنترنت ولا يعدّل اللعبة.</string>
+</resources>
