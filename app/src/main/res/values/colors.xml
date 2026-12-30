@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ثيم "twinkle": كحلي داكن + بيج دافئ + أزرق رمادي -->
+    <color name="bg">#232734</color>
+    <color name="bg_deep">#1A1E29</color>
+    <color name="surface">#2B3140</color>
+    <color name="surface_alt">#333B4C</color>
+    <color name="sand">#D8B48C</color>
+    <color name="sand_light">#E7CBA9</color>
+    <color name="slate">#4C5A6E</color>
+    <color name="slate_light">#63748A</color>
+    <color name="text_main">#F1EAE1</color>
+    <color name="text_muted">#A6AFBD</color>
+    <color name="danger">#9A5659</color>
+    <color name="success">#7FA58A</color>
+</resources>

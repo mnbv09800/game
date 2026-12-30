@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.Color
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
@@ -19,7 +18,8 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
-/** لوحة التحكم: تفعيل الإذن، بدء/إيقاف، تسجيل الخطوات، الإعدادات، التصدير والسجل. */
+
+/** لوحة التحكم بثيم twinkle: تفعيل الإذن، بدء/إيقاف الإجراء، التسجيل، الإعدادات، التصدير والسجل. */
 class MainActivity : Activity() {
 
     private var botRunning = false
@@ -73,161 +73,198 @@ class MainActivity : Activity() {
     }
 
     // ------------------------------------------------------------------------
-    // بناء الواجهة بالعربية
+    // الواجهة: كحلي داكن + بيج دافئ + أزرق رمادي (ثيم twinkle)
     // ------------------------------------------------------------------------
 
     private fun buildUi(cfg: BotConfig) {
-        val pad = resources.displayMetrics.density * 16f
-        val smallPad = resources.displayMetrics.density * 8f
+        val d = resources.displayMetrics.density
+        val pad = (d * 18).toInt()
+        val small = (d * 8).toInt()
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#F5F6F5"))
-            setPadding(pad.toInt(), pad.toInt(), pad.toInt(), pad.toInt())
+            setBackgroundColor(getColor(R.color.bg))
+            setPadding(pad, (d * 20).toInt(), pad, (d * 28).toInt())
         }
 
         fun section(title: String): TextView = TextView(this).apply {
-            text = title
-            textSize = 16f
-            setTextColor(Color.parseColor("#1B5E20"))
-            setPadding(0, (pad * 1.1f).toInt(), 0, smallPad.toInt())
+            text = "✦  $title"
+            textSize = 15f
+            setTextColor(getColor(R.color.sand_light))
+            setPadding(0, (d * 20).toInt(), 0, small)
         }
 
-        fun fullButton(label: String, bg: String): Button = Button(this).apply {
+        fun pill(label: String, style: String, darkText: Boolean = false): Button = Button(this).apply {
             text = label
             isAllCaps = false
-            setBackgroundColor(Color.parseColor(bg))
-            setTextColor(Color.WHITE)
+            textSize = 14f
+            setTextColor(
+                if (darkText) getColor(R.color.bg_deep)
+                else getColor(R.color.text_main)
+            )
+            setBackgroundResource(when (style) {
+                "sand" -> R.drawable.bg_pill_sand
+                "success" -> R.drawable.bg_pill_success
+                "danger" -> R.drawable.bg_pill_danger
+                else -> R.drawable.bg_pill_slate
+            })
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = smallPad.toInt() }
+            ).apply { topMargin = small }
         }
 
+        fun card(): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(pad, pad, pad, pad)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = small }
+        }
+
+        // --- الترويسة ---
+        root.addView(TextView(this).apply {
+            text = "✦  GAMEBOT"
+            textSize = 12f
+            letterSpacing = 0.18f
+            setTextColor(getColor(R.color.sand))
+        })
         root.addView(TextView(this).apply {
             text = "بوت اللعبة"
-            textSize = 24f
-            setTextColor(Color.parseColor("#1B5E20"))
+            textSize = 28f
+            setTextColor(getColor(R.color.sand_light))
+            setPadding(0, small, 0, small)
         })
         root.addView(TextView(this).apply {
-            text = "سجّل لمساتك مرة واحدة على كل شاشة، وسيكررها التطبيق تلقائياً بدءاً بالهجوم على قواعد الأصدقاء. كل شيء على الهاتف فقط، بدون إنترنت أو تعديل اللعبة."
-            textSize = 13f
-            setTextColor(Color.parseColor("#424242"))
-            setPadding(0, smallPad.toInt(), 0, smallPad.toInt())
+            text = "سجّل لمساتك مرة واحدة، وسيكررها التطبيق تلقائياً بدءاً بالهجوم على قواعد الأصدقاء. كل شيء على الهاتف فقط."
+            textSize = 12f
+            setTextColor(getColor(R.color.text_muted))
         })
 
+        // --- بطاقة الحالة + إجراء البدء ---
+        val actionCard = card().apply { setPadding(pad, pad, pad, pad) }
         statusCard = TextView(this).apply {
-            textSize = 14f
-            setTextColor(Color.WHITE)
-            setPadding(pad.toInt(), pad.toInt(), pad.toInt(), pad.toInt())
+            textSize = 13f
+            setTextColor(getColor(R.color.text_main))
+            setPadding(pad, pad, pad, pad)
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = smallPad.toInt() }
+            setBackgroundResource(R.drawable.bg_pill_slate)
         }
-        root.addView(statusCard)
-
-        root.addView(fullButton("تفعيل إذن الوصول", "#455A64").apply {
+        actionCard.addView(statusCard)
+        actionCard.addView(pill("تفعيل إذن الوصول", "slate").apply {
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         })
 
         val controlRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, smallPad.toInt(), 0, 0)
+            setPadding(0, small, 0, 0)
         }
         startButton = Button(this).apply {
-            text = "▶ بدء"
+            text = "▶  بدء"
             isAllCaps = false
-            setBackgroundColor(Color.parseColor("#2E7D32"))
-            setTextColor(Color.WHITE)
+            textSize = 16f
+            setTextColor(getColor(R.color.bg_deep))
+            setBackgroundResource(R.drawable.bg_pill_sand)
             setOnClickListener { onStartClicked() }
         }
         stopButton = Button(this).apply {
-            text = "⏹ إيقاف"
+            text = "⏹  إيقاف"
             isAllCaps = false
-            setBackgroundColor(Color.parseColor("#C62828"))
-            setTextColor(Color.WHITE)
+            textSize = 16f
+            setTextColor(getColor(R.color.text_main))
+            setBackgroundResource(R.drawable.bg_pill_danger)
             setOnClickListener {
                 startService(Intent(this@MainActivity, BotService::class.java).setAction(BotService.ACTION_STOP))
             }
         }
         controlRow.addView(startButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-            rightMargin = smallPad.toInt()
+            rightMargin = small
         })
         controlRow.addView(stopButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        root.addView(controlRow)
+        actionCard.addView(controlRow)
+        root.addView(actionCard)
 
         // --- قسم التسجيل ---
         root.addView(section("تسجيل خطوات اللعبة"))
+        val recordCard = card()
         groupSpinner = Spinner(this).apply {
             val titles = ALL_GROUPS.map { "${BotConfig.groupTitle(it)} (${cfg.groups[it]?.steps?.size ?: 0} خطوة)" }
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_item, titles)
                 .also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
         }
-        root.addView(groupSpinner)
+        recordCard.addView(groupSpinner)
         stepsCountText = TextView(this).apply {
             textSize = 12f
-            setTextColor(Color.parseColor("#616161"))
-            setPadding(0, smallPad.toInt(), 0, 0)
+            setTextColor(getColor(R.color.text_muted))
+            setPadding(0, small, 0, small)
         }
-        root.addView(stepsCountText)
-        root.addView(fullButton("تسجيل خطوات المجموعة المختارة", "#1565C0").apply {
+        recordCard.addView(stepsCountText)
+        recordCard.addView(pill("تسجيل خطوات المجموعة المختارة", "slate").apply {
             setOnClickListener { openRecorder(selectedGroupKey()) }
         })
-        root.addView(fullButton("تسجيل خطوات الهجوم (الأساسي)", "#00695C").apply {
+        recordCard.addView(pill("تسجيل خطوات الهجوم (الأساسي)", "sand", darkText = true).apply {
             setOnClickListener { openRecorder(GROUP_ATTACK) }
         })
+        root.addView(recordCard)
 
         // --- قسم الإعدادات ---
         root.addView(section("الإعدادات"))
-        packageEdit = labeledEdit(root, "اسم حزمة اللعبة (اختياري، مع خيار الحماية)", cfg.gamePackage)
-        cycleDelayEdit = labeledEdit(root, "انتظار بين الدورات (مللي ثانية)", cfg.cycleDelayMs.toString())
-        attackRepeatEdit = labeledEdit(root, "تكرار الهجوم داخل الدورة", (cfg.groups[GROUP_ATTACK]?.repeat ?: 3).toString())
-        jitterEdit = labeledEdit(root, "العشوائية بالبكسل (±)", cfg.jitterPx.toString())
-        maxRunsEdit = labeledEdit(root, "عدد الدورات (0 = لا نهائي)", cfg.maxRuns.toString())
+        val settingsCard = card()
+        packageEdit = labeledEdit(settingsCard, "اسم حزمة اللعبة (اختياري، مع خيار الحماية)", cfg.gamePackage)
+        cycleDelayEdit = labeledEdit(settingsCard, "انتظار بين الدورات (مللي ثانية)", cfg.cycleDelayMs.toString())
+        attackRepeatEdit = labeledEdit(settingsCard, "تكرار الهجوم داخل الدورة", (cfg.groups[GROUP_ATTACK]?.repeat ?: 3).toString())
+        jitterEdit = labeledEdit(settingsCard, "العشوائية بالبكسل (±)", cfg.jitterPx.toString())
+        maxRunsEdit = labeledEdit(settingsCard, "عدد الدورات (0 = لا نهائي)", cfg.maxRuns.toString())
         packageGuardCheck = CheckBox(this).apply {
             text = "لا ينفّذ إلا عندما تكون اللعبة في المقدمة"
             isChecked = cfg.packageGuard
-            setTextColor(Color.parseColor("#212121"))
+            setTextColor(getColor(R.color.text_main))
+            setPadding(0, small, 0, small)
         }
-        root.addView(packageGuardCheck)
-        root.addView(fullButton("حفظ الإعدادات", "#2E7D32").apply {
+        settingsCard.addView(packageGuardCheck)
+        settingsCard.addView(pill("حفظ الإعدادات", "sand", darkText = true).apply {
             setOnClickListener {
                 saveSettings()
                 Toast.makeText(this@MainActivity, "تم حفظ الإعدادات", Toast.LENGTH_SHORT).show()
             }
         })
+        root.addView(settingsCard)
 
         // --- التصدير ---
         root.addView(section("نسخة احتياطية / تعديل التوقيتات"))
-        root.addView(fullButton("تصدير bot_config.json", "#6A1B9A").apply {
+        val exportCard = card()
+        exportCard.addView(pill("تصدير bot_config.json", "slate").apply {
             setOnClickListener { exportConfig() }
         })
-        root.addView(TextView(this).apply {
-            text = "يمكنك فتح الملف المُصدّر بمحرر نصوص لضبط delayMs لكل خطوة بدقة، ثم استيراده إلى filesDir على الهاتف."
+        exportCard.addView(TextView(this).apply {
+            text = "يمكنك فتح الملف المُصدّر بمحرر نصوص لضبط delayMs لكل خطوة بدقة."
             textSize = 11f
-            setTextColor(Color.parseColor("#616161"))
-            setPadding(0, smallPad.toInt(), 0, 0)
+            setTextColor(getColor(R.color.text_muted))
+            setPadding(0, small, 0, 0)
         })
+        root.addView(exportCard)
 
         // --- السجل ---
         root.addView(section("سجل التشغيل"))
+        val logCard = card()
         logText = TextView(this).apply {
             textSize = 11f
-            setBackgroundColor(Color.parseColor("#263238"))
-            setTextColor(Color.parseColor("#ECEFF1"))
-            setPadding(pad.toInt(), pad.toInt(), pad.toInt(), pad.toInt())
+            setBackgroundResource(R.drawable.bg_log)
+            setTextColor(getColor(R.color.sand_light))
+            setPadding(pad, pad, pad, pad)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = smallPad.toInt() }
+            ).apply { topMargin = small }
         }
-        root.addView(logText)
-        root.addView(fullButton("تحديث السجل", "#455A64").apply {
+        logCard.addView(logText)
+        logCard.addView(pill("تحديث السجل", "slate").apply {
             setOnClickListener { refreshLog() }
         })
+        root.addView(logCard)
 
         setContentView(ScrollView(this).apply { addView(root) })
     }
@@ -236,12 +273,19 @@ class MainActivity : Activity() {
         parent.addView(TextView(this).apply {
             text = label
             textSize = 12f
-            setTextColor(Color.parseColor("#424242"))
-            setPadding(0, (resources.displayMetrics.density * 10).toInt(), 0, 0)
+            setTextColor(getColor(R.color.text_muted))
+            setPadding(0, (resources.displayMetrics.density * 12).toInt(), 0, (resources.displayMetrics.density * 5).toInt())
         })
         return EditText(this).apply {
             setText(value)
             textSize = 14f
+            setTextColor(getColor(R.color.text_main))
+            setHintTextColor(getColor(R.color.slate_light))
+            setBackgroundResource(R.drawable.bg_input)
+            setPadding((resources.displayMetrics.density * 12).toInt(),
+                (resources.displayMetrics.density * 10).toInt(),
+                (resources.displayMetrics.density * 12).toInt(),
+                (resources.displayMetrics.density * 10).toInt())
             inputType = android.text.InputType.TYPE_CLASS_TEXT
             parent.addView(this, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -276,18 +320,21 @@ class MainActivity : Activity() {
         val permission = isAccessibilityEnabled()
         when {
             !permission -> {
-                statusCard.setBackgroundColor(Color.parseColor("#B71C1C"))
-                statusCard.text = "❌ إذن الوصول غير مُفعّل\nاضغط الزر أدناه وفعّل «بوت اللعبة» من إعدادات أندرويد."
+                statusCard.setBackgroundResource(R.drawable.bg_pill_danger)
+                statusCard.text = "✦  إذن الوصول غير مُفعّل\nفعّل «بوت اللعبة» من إعدادات أندرويد أولاً."
             }
             botRunning -> {
-                statusCard.setBackgroundColor(Color.parseColor("#1B5E20"))
-                statusCard.text = "✅ البوت يعمل الآن — راقب الشريط العائم والسجل"
+                statusCard.setBackgroundResource(R.drawable.bg_pill_success)
+                statusCard.setTextColor(getColor(R.color.bg_deep))
+                statusCard.text = "✦  البوت يعمل الآن — راقب الشريط العائم والسجل"
             }
             else -> {
-                statusCard.setBackgroundColor(Color.parseColor("#0D47A1"))
-                statusCard.text = "⏸ إذن الوصول مُفعّل وجاهز للعمل"
+                statusCard.setBackgroundResource(R.drawable.bg_pill_slate)
+                statusCard.setTextColor(getColor(R.color.text_main))
+                statusCard.text = "✦  إذن الوصول مُفعّل وجاهز لبدء الإجراء"
             }
         }
+        if (!permission) statusCard.setTextColor(getColor(R.color.text_main))
         startButton.isEnabled = permission && !botRunning
         stopButton.isEnabled = permission && botRunning
     }

@@ -111,14 +111,14 @@ class BotService : AccessibilityService() {
             val bar = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setBackgroundColor(Color.parseColor("#DD1B5E20"))
+                setBackgroundColor(Color.parseColor("#F2232734"))
                 setPadding(16, 10, 12, 10)
             }
 
             val label = TextView(this).apply {
-                text = "بوت اللعبة • جاهز"
+                text = "✦ بوت اللعبة • جاهز"
                 textSize = 13f
-                setTextColor(Color.WHITE)
+                setTextColor(getColor(R.color.sand_light))
                 overlayText = this
             }
             bar.addView(label, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -128,11 +128,17 @@ class BotService : AccessibilityService() {
             val play = Button(this).apply {
                 text = "▶"
                 textSize = 16f
+                isAllCaps = false
+                setTextColor(getColor(R.color.bg_deep))
+                setBackgroundResource(R.drawable.bg_pill_sand)
                 setOnClickListener { startBot() }
             }
             val stop = Button(this).apply {
                 text = "⏹"
                 textSize = 16f
+                isAllCaps = false
+                setTextColor(getColor(R.color.text_main))
+                setBackgroundResource(R.drawable.bg_pill_danger)
                 setOnClickListener { stopBot("إيقاف من الشريط العائم") }
             }
             bar.addView(play)

@@ -59,7 +59,7 @@ class RecordActivity : Activity() {
 
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#E61B5E20"))
+            setBackgroundColor(Color.parseColor("#F2232734"))
             setPadding(18, 14, 18, 14)
             // لمسات الشريط تخص الأزرار فقط، ولا تُسجَّل كخطوات
             setOnTouchListener { _, _ -> true }
@@ -67,7 +67,7 @@ class RecordActivity : Activity() {
 
         statusText = TextView(this).apply {
             textSize = 14f
-            setTextColor(Color.WHITE)
+            setTextColor(getColor(R.color.sand_light))
         }
 
         val buttonsRow = LinearLayout(this).apply {
@@ -78,7 +78,10 @@ class RecordActivity : Activity() {
 
         modeButton = Button(this).apply {
             text = "الوضع: نقرة"
-            textSize = 13f
+            textSize = 12f
+            isAllCaps = false
+            setTextColor(getColor(R.color.text_main))
+            setBackgroundResource(R.drawable.bg_pill_slate)
             setOnClickListener {
                 swipeMode = !swipeMode
                 text = if (swipeMode) "الوضع: سحبة" else "الوضع: نقرة"
@@ -86,7 +89,10 @@ class RecordActivity : Activity() {
         }
         val undoButton = Button(this).apply {
             text = "تراجع"
-            textSize = 13f
+            textSize = 12f
+            isAllCaps = false
+            setTextColor(getColor(R.color.text_main))
+            setBackgroundResource(R.drawable.bg_pill_slate)
             setOnClickListener {
                 if (steps.isNotEmpty()) {
                     steps.removeAt(steps.lastIndex)
@@ -96,12 +102,18 @@ class RecordActivity : Activity() {
         }
         val saveButton = Button(this).apply {
             text = "حفظ ✓"
-            textSize = 13f
+            textSize = 12f
+            isAllCaps = false
+            setTextColor(getColor(R.color.bg_deep))
+            setBackgroundResource(R.drawable.bg_pill_sand)
             setOnClickListener { saveAndFinish() }
         }
         val cancelButton = Button(this).apply {
             text = "إلغاء"
-            textSize = 13f
+            textSize = 12f
+            isAllCaps = false
+            setTextColor(getColor(R.color.text_main))
+            setBackgroundResource(R.drawable.bg_pill_slate)
             setOnClickListener { finish() }
         }
 
@@ -112,7 +124,7 @@ class RecordActivity : Activity() {
         val hint = TextView(this).apply {
             text = "المس أزرار اللعبة بالترتيب؛ الإحداثيات تُحفظ كنسب مئوية. اضغط حفظ عند الانتهاء."
             textSize = 11f
-            setTextColor(Color.parseColor("#D7FFE0B2"))
+            setTextColor(getColor(R.color.text_muted))
             setPadding(0, 8, 0, 0)
         }
 
