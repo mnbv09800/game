@@ -2,10 +2,14 @@ package com.gamebot
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -47,13 +51,46 @@ class BotService : AccessibilityService() {
     private var windowManager: WindowManager? = null
     private var overlayView: View? = null
     private var overlayText: TextView? = null
+    private var receiverRegistered = false
+
+    /**
+     * الخدمة محمية بـ BIND_ACCESSIBILITY_SERVICE، فلا يمكن للواجهة استدعاء startService
+     * عليها مباشرة؛ الاتصال يتم عبر Broadcast داخلي مسجَّل أثناء حياة الخدمة.
+     */
+    private val commandReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                ACTION_START -> startBot()
+                ACTION_STOP -> stopBot("إيقاف")
+                ACTION_STATUS_REQUEST -> broadcastStatus()
+            }
+        }
+    }
+
+    private fun registerCommandReceiver() {
+        if (receiverRegistered) return
+        val filter = IntentFilter().apply {
+            addAction(ACTION_START)
+            addAction(ACTION_STOP)
+            addAction(ACTION_STATUS_REQUEST)
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(commandReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(commandReceiver, filter)
+        }
+        receiverRegistered = true
+    }
 
     override fun onCreate() {
         super.onCreate()
+        BotConfig.installCrashLogger(applicationContext)
         serviceAlive = true
         val thread = HandlerThread("GameBotWorker").also { it.start() }
         workerThread = thread
         workerHandler = Handler(thread.looper)
+        registerCommandReceiver()
         installOverlay()
         log("تم تفعيل خدمة البوت")
         broadcastStatus()
@@ -61,6 +98,8 @@ class BotService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        // على بعض الأجهزة (مثل MIUI) لا يُسمح بإضافة النافذة في onCreate قبل اكتمال الربط
+        if (overlayView == null) installOverlay()
         log("جاهز للعمل")
         updateOverlay("بوت اللعبة • جاهز")
         broadcastStatus()
@@ -91,6 +130,14 @@ class BotService : AccessibilityService() {
     override fun onDestroy() {
         serviceAlive = false
         isRunning = false
+        if (receiverRegistered) {
+            try {
+                unregisterReceiver(commandReceiver)
+            } catch (_: Exception) {
+                // تجنّب أي استثناء عند التفكيك
+            }
+            receiverRegistered = false
+        }
         removeOverlay()
         workerHandler?.looper?.quitSafely()
         workerThread = null
@@ -159,7 +206,7 @@ class BotService : AccessibilityService() {
             wm.addView(bar, lp)
             overlayView = bar
         } catch (e: Exception) {
-            log("تعذّر تركيب الشريط العائم: ${e.message}")
+            log("تعذّر تركيب الشريط العائم: ${e.javaClass.simpleName}: ${e.message}")
         }
     }
 

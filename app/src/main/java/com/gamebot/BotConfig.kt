@@ -210,5 +210,18 @@ data class BotConfig(
             val file = logFile(context)
             if (file.exists()) file.readText(Charsets.UTF_8) else ""
         }
+
+        /** يسجّل أي انهيار غير متوقع في bot_log.txt لتسهيل التشخيص على الهاتف. */
+        fun installCrashLogger(context: Context) {
+            val previous = Thread.getDefaultUncaughtExceptionHandler()
+            Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+                try {
+                    appendLog(context, "انهيار (${thread.name}): ${throwable.javaClass.simpleName}: ${throwable.message}")
+                } catch (_: Exception) {
+                    // لا نعطّل معالج النظام الأصلي
+                }
+                previous?.uncaughtException(thread, throwable)
+            }
+        }
     }
 }

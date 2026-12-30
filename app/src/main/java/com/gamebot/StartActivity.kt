@@ -22,6 +22,7 @@ class StartActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        BotConfig.installCrashLogger(applicationContext)
         buildUi()
     }
 

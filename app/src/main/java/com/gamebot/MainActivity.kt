@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
@@ -48,6 +49,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        BotConfig.installCrashLogger(applicationContext)
         val cfg = BotConfig.load(this)
         buildUi(cfg)
         refreshStatus()
@@ -56,11 +58,22 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        registerReceiver(statusReceiver, IntentFilter(BotService.ACTION_STATUS))
-        startService(Intent(this, BotService::class.java).setAction(BotService.ACTION_STATUS_REQUEST))
+        val filter = IntentFilter(BotService.ACTION_STATUS)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(statusReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(statusReceiver, filter)
+        }
+        sendCommand(BotService.ACTION_STATUS_REQUEST)
         refreshStatus()
         refreshStepCounts()
         refreshLog()
+    }
+
+    /** أوامر البوت تُرسل كـ Broadcast لأن الخدمة محمية بـ BIND_ACCESSIBILITY_SERVICE. */
+    private fun sendCommand(action: String) {
+        sendBroadcast(Intent(action).setPackage(packageName))
     }
 
     override fun onPause() {
@@ -176,9 +189,7 @@ class MainActivity : Activity() {
             textSize = 16f
             setTextColor(getColor(R.color.text_main))
             setBackgroundResource(R.drawable.bg_pill_danger)
-            setOnClickListener {
-                startService(Intent(this@MainActivity, BotService::class.java).setAction(BotService.ACTION_STOP))
-            }
+            setOnClickListener { sendCommand(BotService.ACTION_STOP) }
         }
         controlRow.addView(startButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
             rightMargin = small
@@ -345,7 +356,7 @@ class MainActivity : Activity() {
             return
         }
         saveSettings()
-        startService(Intent(this, BotService::class.java).setAction(BotService.ACTION_START))
+        sendCommand(BotService.ACTION_START)
     }
 
     private fun saveSettings() {
